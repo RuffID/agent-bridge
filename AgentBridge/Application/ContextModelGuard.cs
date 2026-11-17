@@ -23,7 +23,7 @@ public class ContextModelGuard(IContextContentInspector inspector, IEnumerable<I
                 continue;
             }
 
-            if (!inspector.HasOpaqueContent(source.Items, cancellationToken))
+            if (!inspector.HasConnectorBoundContent(source.Items, cancellationToken))
             {
                 continue;
             }
@@ -53,7 +53,7 @@ public class ContextModelGuard(IContextContentInspector inspector, IEnumerable<I
         foreach ((ContextModelSource source, ModelConnectorProvenance? provenance) in Sources(dialog))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!inspector.HasOpaqueContent(source.Items, cancellationToken))
+            if (!inspector.HasConnectorBoundContent(source.Items, cancellationToken))
             {
                 continue;
             }
@@ -71,7 +71,7 @@ public class ContextModelGuard(IContextContentInspector inspector, IEnumerable<I
     /// <summary>Новые opaque вклады без сохранённого происхождения не получают доверие от соседней истории.</summary>
     public ServiceResult CheckUnboundInput(IEnumerable<CanonicalModelItem> items, CancellationToken cancellationToken = default)
     {
-        if (inspector.HasOpaqueContent(items, cancellationToken))
+        if (inspector.HasConnectorBoundContent(items, cancellationToken))
         {
             return ServiceResult.Fail(new(ServiceErrorType.Unsupported, "Происхождение нового непрозрачного input не подтверждено."));
         }

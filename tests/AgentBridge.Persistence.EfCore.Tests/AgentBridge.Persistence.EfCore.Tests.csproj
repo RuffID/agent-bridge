@@ -21,7 +21,6 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
     <PackageReference Include="xunit.v3" Version="4.0.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.16.0" />
@@ -33,4 +32,8 @@
     <ProjectReference Include="../../adapters/AgentBridge.Integration/AgentBridge.Integration.csproj" />
     <ProjectReference Include="../../adapters/AgentBridge.Persistence.Migrations.PostgreSql/AgentBridge.Persistence.Migrations.PostgreSql.csproj" />
   </ItemGroup>
+  <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.props" />
+  <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.PostgreSql.props" />
+  <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.SqlServer.props" />
+  <Import Project="../../libs/HttpClientLibrary/HttpClientLibrary.props" />
 </Project>

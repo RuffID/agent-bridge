@@ -17,4 +17,5 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
     <ProjectReference Include="../../adapters/AgentBridge.CodexLb/AgentBridge.CodexLb.csproj" />
   </ItemGroup>
+  <Import Project="../../libs/HttpClientLibrary/HttpClientLibrary.props" />
 </Project>

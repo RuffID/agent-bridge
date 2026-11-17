@@ -1,5 +1,11 @@
 # Контекст проекта AgentBridge
 
+## Inline фотографии пользователя
+
+Контракт [agent-runtime](spec.md) разделяет connector-bound происхождение и неизвестный token budget. Встроенный ContextTokenCounter предоставляет HasConnectorBoundContent для provenance/model guards; прежний HasOpaqueContent остаётся бюджетной классификацией. Например, новый user input с JPEG data URL допускается, сохраняется и повторно отправляется со следующим вопросом, но его полная стоимость токенов остаётся неизвестной. Reasoning/compact state, файлы, remote URLs, неизвестные и повторяющиеся поля не получают доверия от фотографии. Сторонний inspector по умолчанию сохраняет прежнюю консервативную проверку.
+
+Изображение не декодируется библиотекой, сервер подтверждает формат и фактическую vision-возможность выбранной модели. Никакие provenance markers для фото не создаются, бюджетная policy и запреты sub2api compact не меняются. Изолированные проверки ядра, actual Sub2Api и actual DLL потребителя прошли; live Telegram/upstream не проверялись. Связанные изменения: [библиотека](../../changes/support-inline-user-images/tasks.md), `TelegramCodexRelayBot/openspec/changes/support-conversation-photos/`.
+
 ## PostgreSQL и восстановленный SQL Server
 
 SQL Server восстановлен выборочно из родителя cbc6a46: отдельный provider, прежние migrations, ordinal owner, backup options и bounded history. PostgreSQL и его bounded policy сохранены; SQLite=0 не поддерживается. Приложение явно подключает нужный модуль и выбирает PostgreSql=1 либо SqlServer=2; отсутствие/неизвестный выбор отклоняется до I/O. Схемы, migration IDs и содержимое generated SQL Server артефактов сохранены; snapshots лежат непосредственно в `Migrations`. Новые бинарные комплекты и потребители требуют пересборки; перенос данных не выполняется.

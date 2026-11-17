@@ -45,6 +45,20 @@ public class ContextTokenCounter : IContextTokenCounter, IContextContentInspecto
         return payload.HasOpaqueContent;
     }
 
+    /// <inheritdoc cref="IContextContentInspector.HasConnectorBoundContent"/>
+    public bool HasConnectorBoundContent(IEnumerable<CanonicalModelItem> items, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        PayloadCount payload = new(null, cancellationToken, allowInlineImages: true);
+        foreach (CanonicalModelItem item in items)
+        {
+            payload.Item(item.Content);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return payload.HasOpaqueContent;
+    }
+
     /// <inheritdoc/>
     public Task<ServiceResult<ContextTokenCount>> CountAsync(ModelRequest request, CancellationToken cancellationToken = default)
     {
@@ -100,14 +114,16 @@ public class ContextTokenCounter : IContextTokenCounter, IContextContentInspecto
     {
         private readonly TiktokenTokenizer? tokenizer;
         private readonly CancellationToken cancellationToken;
+        private readonly bool allowInlineImages;
         internal long KnownTokens { get; private set; }
         internal bool HasOpaqueContent { get; private set; }
         internal Dictionary<string, JsonElement> InputParameters { get; } = new(StringComparer.Ordinal);
 
-        internal PayloadCount(TiktokenTokenizer? tokenizer, CancellationToken cancellationToken)
+        internal PayloadCount(TiktokenTokenizer? tokenizer, CancellationToken cancellationToken, bool allowInlineImages = false)
         {
             this.tokenizer = tokenizer;
             this.cancellationToken = cancellationToken;
+            this.allowInlineImages = allowInlineImages;
         }
 
         /// <summary>Проверяет отмену до и после неделимого библиотечного BPE вызова.</summary>
@@ -136,7 +152,7 @@ public class ContextTokenCounter : IContextTokenCounter, IContextContentInspecto
                 case "message":
                     Fields(item, ["type", "role", "content", "id", "status"]);
                     if (String(item, "role") is not ("user" or "assistant" or "system" or "developer")) { HasOpaqueContent = true; }
-                    Content(item, "content");
+                    Content(item, "content", allowInlineImages && String(item, "role") == "user");
                     break;
                 case "function_call":
                     Fields(item, ["type", "name", "arguments", "call_id", "id", "status"]);
@@ -164,15 +180,35 @@ public class ContextTokenCounter : IContextTokenCounter, IContextContentInspecto
         }
 
         /// <summary>Считает текст и известные content parts; файлы/изображения/unknown parts не получают вымышленного веса.</summary>
-        private void Content(JsonElement item, string name)
+        private void Content(JsonElement item, string name, bool allowImages = false)
         {
-            if (!item.TryGetProperty(name, out JsonElement content)) { HasOpaqueContent = true; return; }
-            if (content.ValueKind == JsonValueKind.String) { Text(content.GetString()!); return; }
-            if (content.ValueKind != JsonValueKind.Array) { HasOpaqueContent = true; return; }
+            if (!item.TryGetProperty(name, out JsonElement content))
+            {
+                HasOpaqueContent = true;
+                return;
+            }
+
+            if (content.ValueKind == JsonValueKind.String)
+            {
+                Text(content.GetString()!);
+                return;
+            }
+
+            if (content.ValueKind != JsonValueKind.Array)
+            {
+                HasOpaqueContent = true;
+                return;
+            }
+
             foreach (JsonElement part in content.EnumerateArray())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (part.ValueKind != JsonValueKind.Object) { HasOpaqueContent = true; continue; }
+                if (part.ValueKind != JsonValueKind.Object)
+                {
+                    HasOpaqueContent = true;
+                    continue;
+                }
+
                 switch (String(part, "type"))
                 {
                     case "input_text":
@@ -185,6 +221,13 @@ public class ContextTokenCounter : IContextTokenCounter, IContextContentInspecto
                     case "refusal":
                         Fields(part, ["type", "refusal"]);
                         TextField(part, "refusal");
+                        break;
+                    case "input_image":
+                        if (!allowImages || !InlineImageContent.IsValid(part))
+                        {
+                            HasOpaqueContent = true;
+                        }
+
                         break;
                     default:
                         HasOpaqueContent = true;

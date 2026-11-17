@@ -1,0 +1,75 @@
+{
+  "configuration": "Release",
+  "sourceKits": [
+    {
+      "provider": "PostgreSql",
+      "sourceRevision": "working-tree-f5ab1132f8e1eee5a9b7bacb17cf5c0b2f22c29699c05b541b075c8f2c3306d2",
+      "manifestSha256": "f2f53e95e24e1a031b03c7d24009bbc7949b21eeec697f77dde58e6d4354890c",
+      "files": [
+        {
+          "sha256": "627d86c4eb47ca1bacefddc51f747086b26ace34c60a58c3e00fc98de963f6fa",
+          "path": "EFCoreLibrary.dll",
+          "size": 18432
+        },
+        {
+          "sha256": "dbea4569a4555289bc645bca3c258cb2df859cd9a77d020f04bf94d4e341d769",
+          "path": "EFCoreLibrary.Maintenance.dll",
+          "size": 75776
+        },
+        {
+          "sha256": "1774f6385cac909bd33d40a22daba5b3606a501c1d2800592a5ac7418f848d01",
+          "path": "EFCoreLibrary.Maintenance.PostgreSql.dll",
+          "size": 26624
+        },
+        {
+          "sha256": "813f3767c9a71e957c8add0b449180dc7477a2a662f82fdbf2cf9cacf123f3aa",
+          "path": "EFCoreLibrary.Maintenance.PostgreSql.xml",
+          "size": 4101
+        },
+        {
+          "sha256": "ef3f554d4bb7c4a17c645f47f2155baca25d8c10d8dc53e2ebe24824b1925554",
+          "path": "EFCoreLibrary.Maintenance.xml",
+          "size": 49611
+        }
+      ],
+      "libraryRevision": "working-tree-f99e9dea1504f7103c8f8d15dd2f2ab0f6d24682b32d37da21e748e66a0295d4"
+    },
+    {
+      "provider": "SqlServer",
+      "sourceRevision": "working-tree-f5ab1132f8e1eee5a9b7bacb17cf5c0b2f22c29699c05b541b075c8f2c3306d2",
+      "manifestSha256": "bfba0dcff23a2e171b7d29c249608bb7345d18edceaa927b74eafff6065788cf",
+      "files": [
+        {
+          "sha256": "337fea7513f99c1e34cea7950c25ca827d6c54cddb52f75f62c280c001009a39",
+          "path": "EFCoreLibrary.Maintenance.SqlServer.dll",
+          "size": 26112
+        },
+        {
+          "sha256": "2dad6defbcaf3ab6136841138f81535703c6ce7dcbfbba7f214454d917f55ae6",
+          "path": "EFCoreLibrary.Maintenance.SqlServer.xml",
+          "size": 5831
+        }
+      ],
+      "libraryRevision": "working-tree-f99e9dea1504f7103c8f8d15dd2f2ab0f6d24682b32d37da21e748e66a0295d4"
+    }
+  ],
+  "schemaVersion": 1,
+  "framework": "net10.0",
+  "packageRequirements": {
+    "EFCoreLibrary": {
+      "Microsoft.EntityFrameworkCore": "10.0.14",
+      "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.14"
+    },
+    "EFCoreLibrary.Maintenance": {
+      "Microsoft.EntityFrameworkCore.Relational": "10.0.14",
+      "Microsoft.Extensions.Logging.Abstractions": "10.0.14"
+    },
+    "EFCoreLibrary.Maintenance.PostgreSql": {
+      "Npgsql": "10.0.3"
+    },
+    "EFCoreLibrary.Maintenance.SqlServer": {
+      "Microsoft.Data.SqlClient": "7.1.1",
+      "System.Security.Cryptography.Pkcs": "10.0.14"
+    }
+  }
+}

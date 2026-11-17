@@ -1,5 +1,11 @@
 # Tokenizer, настройки и Serilog
 
+## Inline изображения и происхождение контекста
+
+Контракт: [agent-runtime](../../openspec/specs/agent-runtime/spec.md). `IContextContentInspector.HasConnectorBoundContent` отделяет непрозрачное состояние коннектора от inline изображений пользователя; default implementation сохраняет прежнее поведение custom inspectors. Встроенный parser допускает только user input_image с JPEG/PNG/GIF/WebP base64 data URL и optional detail auto/low/high, без неизвестных/повторяющихся полей. `ContextModelGuard` и `ConnectorContextValidation` используют эту проверку для новых и сохранённых inputs. Явно переданный чужой marker по-прежнему отклоняется.
+
+`HasOpaqueContent` и `CountAsync` не меняют бюджетную семантику: изображение не токенизируется как base64, полный estimate остаётся null. Например, «Какой цвет глаз?» с фотографией допускается при настроенной server validation и сохраняет фото для следующего turn; строгая policy не получает вымышленной оценки. Библиотека проверяет форму и base64, сервер — actual image bytes и возможность модели.
+
 ## Явный режим неизвестного окна
 
 Клиентская адаптация03 добавляет optional `Compaction.BudgetPolicy=ServerValidationWithUnknownWindow`. Model/effort/API-доступность проверяются по объявленному каталогу; окно остаётся null, threshold — локальным ориентиром, а окончательный приём и соблюдение reserve не гарантируются клиентом. Прежние strict/ServerValidation и codex-lb settings сохраняют известное окно. Nullable DeclaredInputContextWindow и budget JSON v1/v2 описаны в [клиентском контракте03](<../Plans/sub2api-connector-2026-11-06-(completed)/03-sub2api/client-adaptation.md>); бюджетная policy сама по себе не доказывает upstream приём/identity. Sub2Api generation реализована с отдельной принятой canonical границей, compact остаётся Unsupported, connector provenance04 реализован и проверен изолированно, на PostgreSQL recovery и live JSON→restart→SSE; он не доказывает upstream identity.

@@ -65,5 +65,5 @@
 - XML `<summary>` самостоятельных контрактов и методов — на русском; реализации интерфейсов используют `<inheritdoc/>`.
 - [Проверенные контракты EFCoreLibrary](../../Documentation/Technical%20documentation/02-efcorelibrary.md) не заменяют повторную сверку исходников при подключении библиотеки.
 - Изолированные проверки находятся в `tests/AgentBridge.Persistence.EfCore.Tests`: options, DI, настоящая EF metadata PostgreSQL и SQL Server, сериализация DTO и base repository fakes с управляемыми interleavings без открытия соединения. Они не доказывают relational enforcement, restart на БД или атомарность. БД, SQL, migrations, SQLite in-memory/EF InMemory и процессы не запускать.
-- Все restore/build/test с ProjectReference EFCoreLibrary выполнять с `-p:GeneratePackageOnBuild=false`, без pack/publish. Проверять конкретные проекты, не весь solution.
+- EFCoreLibrary и общий maintenance подключены DLL из libs/EFCoreLibrary; их NuGet requirements заданы явно в csproj. Внешние source ProjectReference запрещены. Все restore/build/test выполнять с `-p:GeneratePackageOnBuild=false`, без pack/publish. Проверять конкретные проекты, не весь solution.
 - При изменении границ сохранения, зависимостей или регистрации обновлять этот документ.

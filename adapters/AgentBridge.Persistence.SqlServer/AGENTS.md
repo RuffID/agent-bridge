@@ -1,5 +1,7 @@
 # Провайдер SqlServer
 
+- EFCoreLibrary.Maintenance.SqlServer подключён DLL из libs/EFCoreLibrary; SqlClient и Pkcs заданы явными PackageReference. Внешний проект библиотеки в build graph не включать.
+
 - AddAgentBridgeSqlServerBoundedHistory принимает обязательные DialogHistoryLoadLimits и регистрирует frozen singleton policy/size provider, scoped budget/guard и strict IBoundedDialogReader. Вызывать до построения DI вместе с existing SqlServer/persistence/facade. Duplicate policy/provider или legacy/custom reader без capability отклоняются; app не override supplied queries/gate. Отсутствие policy не получает скрытые defaults.
 - SqlServerHistoryRecordSizeProvider строит server expression десяти mapped tables: 256 + 2 × DATALENGTH каждой variable column, включая binary owner/complex reports. Новые reference properties требуют явной поддержки; client evaluation/SQL bypass запрещены. Scope rows/bytes/query bounds — Technical documentation/31-bounded-history.md; PostgreSQL имеет отдельную registration/policy. Версии EF/SqlClient определяются текущими csproj и graph EFCoreLibrary.
 

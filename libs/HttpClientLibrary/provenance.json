@@ -1,0 +1,30 @@
+{
+  "configuration": "Release",
+  "sourceKits": [
+    {
+      "provider": "PostgreSql",
+      "sourceRevision": "working-tree-f5ab1132f8e1eee5a9b7bacb17cf5c0b2f22c29699c05b541b075c8f2c3306d2",
+      "manifestSha256": "f2f53e95e24e1a031b03c7d24009bbc7949b21eeec697f77dde58e6d4354890c",
+      "files": [
+        {
+          "sha256": "5a335e9203f67880df0a5c134ad57e11c01b17e79debfa0cd4482d60cca8f7cc",
+          "path": "HttpClientLibrary.dll",
+          "size": 43008
+        },
+        {
+          "sha256": "afe6b7d7248defaf417182d4c1cbc509f2016bb27de157959a5ae973abae5275",
+          "path": "HttpClientLibrary.xml",
+          "size": 34893
+        }
+      ],
+      "libraryRevision": "working-tree-19cee37265352c2c41a2f5003202c964e953aa4f7eda0f8a69a575bf6b04a9f0"
+    }
+  ],
+  "schemaVersion": 1,
+  "framework": "net10.0",
+  "packageRequirements": {
+    "HttpClientLibrary": {
+      "Microsoft.Extensions.Logging.Abstractions": "10.0.14"
+    }
+  }
+}

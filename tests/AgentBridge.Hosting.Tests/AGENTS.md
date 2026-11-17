@@ -1,5 +1,7 @@
 # Generic Host integration tests
 
+- EFCoreLibrary.props и HttpClientLibrary.props подключают repo-local DLL для используемых внешних типов. Compile-check не запускает Generic Host или методы тестов.
+
 - Fixture явно подключает AgentBridge.Persistence.PostgreSql до facade; общий адаптер не подтягивает driver assemblies. Провайдер тестовой композиции использует PostgreSQL, interceptor запрещает соединение.
 
 - Настоящий `HostBuilder`, public `AddAgentBridge`, actual AgentRunner, reader/query/gate, CodexLb/HttpClientLibrary и DI scopes. `Microsoft.Extensions.Hosting` остаётся только в тестовом проекте; production-код не изменять.

@@ -13,6 +13,6 @@
     <InternalsVisibleTo Include="AgentBridge.Integration" />
     <InternalsVisibleTo Include="AgentBridge.Sub2Api.Tests" />
     <ProjectReference Include="../../AgentBridge/agent-bridge.csproj" />
-    <ProjectReference Include="../../../work/HttpClientLibrary/HttpClientLibrary.csproj" />
   </ItemGroup>
+  <Import Project="../../libs/HttpClientLibrary/HttpClientLibrary.props" />
 </Project>

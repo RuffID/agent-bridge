@@ -1,0 +1,17 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="EFCoreLibrary">
+      <HintPath>$(MSBuildThisFileDirectory)EFCoreLibrary.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="EFCoreLibrary.Maintenance">
+      <HintPath>$(MSBuildThisFileDirectory)EFCoreLibrary.Maintenance.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14"
+                      Condition="'@(PackageReference->WithMetadataValue('Identity', 'Microsoft.Extensions.Logging.Abstractions'))' == ''" />
+  </ItemGroup>
+</Project>

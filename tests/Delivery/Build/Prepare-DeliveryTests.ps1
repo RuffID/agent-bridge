@@ -9,8 +9,8 @@ $artifactsRoot = Join-Path $repositoryRoot 'artifacts/delivery-tests'
 $currentRoot = Join-Path $artifactsRoot 'current'
 $readyPath = Join-Path $currentRoot 'ready.json'
 $deliveryProject = Join-Path $PSScriptRoot 'AgentBridge.Delivery.csproj'
-$efRoot = [IO.Path]::GetFullPath((Join-Path $repositoryRoot '../work/EFCoreLibrary'))
-$httpRoot = [IO.Path]::GetFullPath((Join-Path $repositoryRoot '../work/HttpClientLibrary'))
+$efRoot = Join-Path $repositoryRoot 'libs/EFCoreLibrary'
+$httpRoot = Join-Path $repositoryRoot 'libs/HttpClientLibrary'
 $null = New-Item -ItemType Directory -Path $artifactsRoot -Force
 $preparationLock = [IO.FileStream]::new((Join-Path $artifactsRoot 'preparation.lock'),
     [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
@@ -135,8 +135,8 @@ try {
         $paths = ($pathsJson | ConvertFrom-Json -AsHashtable).Properties
         & (Join-Path $PSScriptRoot 'Assemble-Delivery.ps1') -BuildOutput $paths.TargetDir -AssetsFile $paths.ProjectAssetsFile `
             -Destination (Join-Path $preparedRoot "sdk/$provider/$rid") -Provider $provider -Rid $rid -Configuration Release `
-            -SourceRevision "working-tree-$($initialFingerprint.agentBridge)" -EfRevision "working-tree-$($initialFingerprint.efCoreLibrary)" `
-            -HttpRevision "working-tree-$($initialFingerprint.httpClientLibrary)" -SdkVersion $sdkVersion
+            -SourceRevision "working-tree-$($initialFingerprint.agentBridge)" -EfRevision "binary-input-sha256-$($initialFingerprint.efCoreLibrary)" `
+            -HttpRevision "binary-input-sha256-$($initialFingerprint.httpClientLibrary)" -SdkVersion $sdkVersion
     }
     foreach ($provider in @('PostgreSql', 'SqlServer')) {
         & (Join-Path $PSScriptRoot 'Assemble-NuGetDelivery.ps1') -SourceRoot (Join-Path $preparedRoot "sdk/$provider") `

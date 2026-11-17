@@ -1,5 +1,7 @@
 # Offline tokenization
 
+- HasConnectorBoundContent использует тот же shape parser, но допускает только user input_image с валидным непустым base64 JPEG/PNG/GIF/WebP data URL и optional detail auto/low/high. Unknown/duplicate fields, чужие роли и remote URLs остаются opaque. HasOpaqueContent/CountAsync по-прежнему считают любые изображения неизвестным бюджетом; base64 не токенизируется и canonical input не меняется.
+
 - ContextTokenCounter также реализует IContextContentInspector через тот же canonical shape parser, без BPE/model mapping. Это только opaque/unknown classification, не input estimate. Текстовая совместимость не зависит от поддержки exact model tokenizer; CountAsync неизвестной модели без явного оценочного режима по-прежнему Unsupported. DI registration сохраняет отдельные custom counter/inspector.
 
 - Здесь реализация IContextTokenCounter через Microsoft.ML.Tokenizers2.0.0 и embedded O200kBase/Cl100kBase словари. Runtime network/download отсутствует. Подтверждённый mapping конечный, exact/ordinal: builtin IDs плюс явные TokenizationOptions.ModelEncodings приложения; библиотечный model resolver/prefix fallback не применять. Дополнительную кодировку подтверждает приложение, builtin конфликт запрещён; доступность/effort/window отдельно подтверждает catalog.

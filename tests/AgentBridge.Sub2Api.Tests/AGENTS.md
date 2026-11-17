@@ -1,5 +1,7 @@
 # Изолированные проверки композиции sub2api
 
+- HttpClientLibrary.props подключает repo-local DLL и её package requirements для actual HTTP-клиента и wire fixtures, без внешнего ProjectReference.
+
 - xUnit v3/Microsoft.Testing.Platform, actual public Integration DI и options. SQL Server module используется только для disconnected graph/metadata; нет подключения, host, SQL, Docker, live HTTP/OAuth или процессов из тестов.
 - ValidateScopes и ValidateOnBuild включены. HTTP factory и scoped key source наблюдаются отдельно от регистрации; fake overrides проверяются как identity, их методы не имитируют успех приложения.
 - Catalog/Generation fixtures собирают existing composition/actual HttpClientLibrary со scoped source и fake handlers/local streams. Unknown-window mode проверяет declared manifest без budget/provenance guesses. Generation tests проверяют полный request, JSON/SSE и non-stream fallback, terminal/partial/tools/awaited callbacks, caller/deadline/primary+cleanup и safe outcome logs. Continuation/compact отказывают до factory. Canonical гарантия относится к границе AgentBridge; upstream сохранность/identity не выдаются за подтверждённые.

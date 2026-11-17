@@ -21,4 +21,6 @@
     <Compile Include="../AgentBridge.Persistence.EfCore.Tests/FakeHistoryQueryRepository.cs" Link="Infrastructure/FakeHistoryQueryRepository.cs" />
     <Compile Include="../AgentBridge.Persistence.EfCore.Tests/FakeSettingsByIdRepository.cs" Link="Infrastructure/FakeSettingsByIdRepository.cs" />
   </ItemGroup>
+  <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.props" />
+  <Import Project="../../libs/HttpClientLibrary/HttpClientLibrary.props" />
 </Project>

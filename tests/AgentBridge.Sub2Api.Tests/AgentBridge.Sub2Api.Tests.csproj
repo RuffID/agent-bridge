@@ -21,4 +21,5 @@
     <ProjectReference Include="../../adapters/AgentBridge.Integration/AgentBridge.Integration.csproj" />
     <ProjectReference Include="../../adapters/AgentBridge.Persistence.PostgreSql/AgentBridge.Persistence.PostgreSql.csproj" />
   </ItemGroup>
+  <Import Project="../../libs/HttpClientLibrary/HttpClientLibrary.props" />
 </Project>

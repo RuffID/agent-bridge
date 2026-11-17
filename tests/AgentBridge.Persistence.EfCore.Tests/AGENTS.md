@@ -1,5 +1,7 @@
 # Проверки общего EF-адаптера
 
+- Внешние HTTP/EF/maintenance типы подключены через props из libs, с явными DLL и NuGet requirements обоих провайдеров. Внешние проекты не входят в граф сборки.
+
 - SqlServer/ содержит восстановленные disconnected provider/owner/maintenance tests, model differ и bounded SQL translation tests без подключения. SQL Server migrations и consumer подключены к compile-check; PostgreSQL fixtures сохранены.
 
 - Обычные disconnected metadata/JSON/application тесты не открывают соединение. Реальные provider tests находятся в Integration и регулируются его AGENTS; в задаче03 они запрещены.

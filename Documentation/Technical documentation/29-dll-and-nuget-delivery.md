@@ -1,6 +1,14 @@
 # Собственные DLL и обязательные NuGet-зависимости
 
-Действующий исходный контракт поддерживает PostgreSQL и восстановленный SQL Server; SQLite не поддерживается. Скрипты подготовки обновлены; готовые комплекты ещё не пересобраны. Старые manifests и проверки ниже являются историческими и не подтверждают текущую поставку.
+## Внешние входы сборки AgentBridge
+
+Адаптеры подключают EFCoreLibrary, её maintenance-модули и HttpClientLibrary через DLL из `libs/EFCoreLibrary` и `libs/HttpClientLibrary` внутри репозитория. Внешние проекты и их `obj` не требуются ни Visual Studio, ни CLI. Внутренние ссылки между проектами AgentBridge сохраняются. Прямые NuGet requirements бинарных библиотек заданы в импортируемых `.props`; проекты, использующие внешние типы, импортируют те же бинарные ссылки явно.
+
+В `provenance.json` каждой библиотеки сохранены исходный Release net10.0 комплект, хеш его manifest, версия исходников и SHA256/размер скопированных DLL/XML. При обновлении нужно сверить весь совместимый набор файлов и package requirements. Базовая EFCoreLibrary не имеет XML в исходной поставке.
+
+Prepare-DeliveryTests использует эти локальные бинарные входы в fingerprint. Поля `efRevision`/`httpRevision` нового комплекта получают префикс `binary-input-sha256-`; они описывают бинарные входы, а исходное происхождение остаётся в `libs`. Требования и причина перехода: [OpenSpec change](../../openspec/changes/use-external-library-dlls/specs/agent-runtime/spec.md), [контекст](../../openspec/changes/use-external-library-dlls/context.md).
+
+После перехода на локальные DLL штатная подготовка успешно пересобрала шесть Release-вариантов PostgreSQL/SQL Server для win-x64/linux-x64/linux-arm64, два DLL/NuGet и два shared-комплекта в `artifacts/delivery-tests/current`. Хеши внешних DLL совпали с входными библиотеками; каждый граф содержит бинарные `reference`, без внешних проектов. PostgreSQL bundle сохраняет 12 прямых package roots, SQL Server — 13. Это build/hash evidence; запуск приложений и БД не выполнялся. Старые manifests и проверки ниже являются историческими и не подтверждают текущую поставку.
 
 ## Исторические поставки
 

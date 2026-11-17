@@ -12,7 +12,7 @@ public static class ConnectorContextValidation
         IContextContentInspector inspector, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (request.ConnectorProvenance is null && !inspector.HasOpaqueContent(request.Input, cancellationToken))
+        if (request.ConnectorProvenance is null && !inspector.HasConnectorBoundContent(request.Input, cancellationToken))
         {
             return null;
         }

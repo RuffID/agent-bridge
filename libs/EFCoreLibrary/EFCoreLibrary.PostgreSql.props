@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="EFCoreLibrary.Maintenance.PostgreSql">
+      <HintPath>$(MSBuildThisFileDirectory)EFCoreLibrary.Maintenance.PostgreSql.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+</Project>

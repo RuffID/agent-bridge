@@ -1,0 +1,10 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="HttpClientLibrary">
+      <HintPath>$(MSBuildThisFileDirectory)HttpClientLibrary.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14"
+                      Condition="'@(PackageReference->WithMetadataValue('Identity', 'Microsoft.Extensions.Logging.Abstractions'))' == ''" />
+  </ItemGroup>
+</Project>
