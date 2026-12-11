@@ -3,6 +3,7 @@ using AgentBridge.Persistence.EfCore.Configuration;
 using EFCoreLibrary.Maintenance.Abstractions;
 using EFCoreLibrary.Maintenance.SqlServer.Options;
 using EFCoreLibrary.Maintenance.SqlServer.Providers;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,7 +18,14 @@ internal class SqlServerDatabaseProvider : IAgentBridgeDatabaseProvider
     /// <inheritdoc/>
     public void Configure(DbContextOptionsBuilder builder, DatabaseOptions options)
     {
-        builder.UseSqlServer(options.ConnectionString, provider => provider
+        SqlConnectionStringBuilder connection = new(options.ConnectionString);
+        // Maintenance supports single-subnet connections. Preserve the pre-8.0 default for existing configurations.
+        if (!connection.ShouldSerialize(nameof(SqlConnectionStringBuilder.MultiSubnetFailover)))
+        {
+            connection.MultiSubnetFailover = false;
+        }
+
+        builder.UseSqlServer(connection.ConnectionString, provider => provider
             .MigrationsAssembly(AgentBridgeMigrationsAssemblies.SQLSERVER)
             .MigrationsHistoryTable(AgentBridgeMigrationsHistory.TABLE_NAME));
     }

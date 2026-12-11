@@ -24,7 +24,7 @@ public class TokenizationConfigurationTests
             ["Tokenization:ModelEncodings:application-model"] = encoding
         });
         using ServiceProvider provider = Provider(configuration);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         IContextTokenCounter counter = provider.GetRequiredService<IContextTokenCounter>();
 
         ContextTokenCount count = Assert.IsType<ContextTokenCount>((await Count(counter, "application-model")).Data);
@@ -48,7 +48,7 @@ public class TokenizationConfigurationTests
         services.AddSingleton<IContextTokenCounter>(custom);
         services.AddAgentBridgeTokenization(options => options.ModelEncodings.Add("other-model", "o200k_base"));
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
         Assert.Same(custom, provider.GetRequiredService<IContextTokenCounter>());
         Assert.Equal(3, (await Count(custom, "application-model")).Data!.KnownTokens);
@@ -60,7 +60,7 @@ public class TokenizationConfigurationTests
     public async Task MissingSectionPreservesBuiltinModels()
     {
         using ServiceProvider provider = Provider(Configuration(new()));
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         IContextTokenCounter counter = provider.GetRequiredService<IContextTokenCounter>();
 
         Assert.Empty(provider.GetRequiredService<IOptions<TokenizationOptions>>().Value.ModelEncodings);
@@ -80,11 +80,11 @@ public class TokenizationConfigurationTests
     [InlineData("Tokenization:ModelEncodings: private-model ", "o200k_base")]
     [InlineData("Tokenization:ModelEncodings:gpt-5", "cl100k_base")]
     [InlineData("Tokenization:ModelEncodings:private-model:child", "private-configuration")]
-    public void InvalidConfigurationFailsSafelyAtStartup(string path, string? value)
+    public async Task InvalidConfigurationFailsSafelyAtStartup(string path, string? value)
     {
         using ServiceProvider provider = Provider(Configuration(new() { [path] = value }));
-        OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() =>
-            provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException failure = await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         Assert.Contains("Tokenization.ModelEncodings", failure.Message);
         Assert.DoesNotContain("private-", failure.ToString());
@@ -115,7 +115,7 @@ public class TokenizationConfigurationTests
 
         Assert.Equal(2, (await Count(counter, "application-model")).Data!.KnownTokens);
         using ServiceProvider restarted = Provider(configuration);
-        restarted.GetRequiredService<IStartupValidator>().Validate();
+        await restarted.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         Assert.Equal(3, (await Count(restarted.GetRequiredService<IContextTokenCounter>(), "application-model")).Data!.KnownTokens);
     }
 
@@ -126,7 +126,7 @@ public class TokenizationConfigurationTests
         ServiceCollection services = new();
         services.AddAgentBridgeTokenization(options => options.ModelEncodings["gpt-5.6-sol"] = "o200k_base");
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, (await Count(provider.GetRequiredService<IContextTokenCounter>(), "gpt-5.6-sol")).Data!.KnownTokens);
     }
@@ -139,7 +139,7 @@ public class TokenizationConfigurationTests
     {
         using ServiceProvider provider = Provider(Configuration(new()
             { ["Tokenization:UnknownModelEstimateEncoding"] = encoding }));
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
         ContextTokenCount count = (await Count(provider.GetRequiredService<IContextTokenCounter>(), "future-test-model")).Data!;
         Assert.Equal(encoding, count.Encoding);
@@ -153,11 +153,11 @@ public class TokenizationConfigurationTests
     [InlineData("Tokenization:UnknownModelEstimateEncoding", "")]
     [InlineData("Tokenization:UnknownModelEstimateEncoding", "O200K_BASE")]
     [InlineData("Tokenization:UnknownModelEstimateEncoding:child", "private-value")]
-    public void InvalidEstimateEncodingFailsSafely(string path, string value)
+    public async Task InvalidEstimateEncodingFailsSafely(string path, string value)
     {
         using ServiceProvider provider = Provider(Configuration(new() { [path] = value }));
-        OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() =>
-            provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException failure = await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         Assert.Contains("Tokenization.UnknownModelEstimateEncoding", failure.Message);
         Assert.DoesNotContain("private-", failure.ToString());

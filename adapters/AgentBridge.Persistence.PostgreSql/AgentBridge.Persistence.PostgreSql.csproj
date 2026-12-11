@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AgentBridge.Persistence.EfCore/AgentBridge.Persistence.EfCore.csproj" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
   <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.props" />
   <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.PostgreSql.props" />

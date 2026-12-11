@@ -11,12 +11,12 @@ public class ConfigurationTests
 {
     /// <summary>Пустой раздел отклоняется вместо подстановки прежних пробных лимитов.</summary>
     [Fact]
-    public void EmptyCoreSectionRejectsMissingLimits()
+    public async Task EmptyCoreSectionRejectsMissingLimits()
     {
         ServiceCollection services = new();
         services.AddAgentBridgeConfiguration(new ConfigurationBuilder().Build());
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Throws<AggregateException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        await Assert.ThrowsAsync<AggregateException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Null(provider.GetService<IConfiguration>());
     }
 
@@ -55,7 +55,7 @@ public class ConfigurationTests
 
     /// <summary>Программная конфигурация работает без IConfiguration и хоста.</summary>
     [Fact]
-    public void ProgrammaticConfigurationNeedsNoHost()
+    public async Task ProgrammaticConfigurationNeedsNoHost()
     {
         ServiceCollection services = new();
         services.AddAgentBridgeConfiguration(
@@ -63,7 +63,7 @@ public class ConfigurationTests
             retention => { retention.RetentionPeriod = TimeSpan.FromHours(36); retention.SoftContentLimitBytes = 100; },
             compaction => { compaction.TokenThreshold = 100; compaction.MaxPasses = 1; compaction.InputTokenReserve = 16; });
         using ServiceProvider provider = services.BuildServiceProvider();
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         DateTimeOffset created = new(2026, 10, 3, 0, 0, 0, TimeSpan.Zero);
         Assert.Equal(created.AddHours(36), provider.GetRequiredService<IOptions<DialogRetentionOptions>>().Value.CalculateExpiresAtUtc(created));
         Assert.Equal(1, provider.GetRequiredService<IOptions<AgentOptions>>().Value.MaxToolSteps);
@@ -138,12 +138,12 @@ public class ConfigurationTests
 
     /// <summary>Проверка старта доступна приложению явно, без запуска hosting.</summary>
     [Fact]
-    public void ExplicitStartupValidationRejectsInvalidProgrammaticOptions()
+    public async Task ExplicitStartupValidationRejectsInvalidProgrammaticOptions()
     {
         ServiceCollection services = new();
         services.AddAgentBridgeConfiguration(_ => { }, retention => retention.RetentionPeriod = TimeSpan.Zero);
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Throws<AggregateException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        await Assert.ThrowsAsync<AggregateException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>Вычисление срока не маскирует неправильный UTC или переполнение даты.</summary>
@@ -166,7 +166,7 @@ public class ConfigurationTests
     [InlineData("Compaction:TokenThreshold")]
     [InlineData("Compaction:InputTokenReserve")]
     [InlineData("Compaction:MaxPasses")]
-    public void EachMissingFieldFailsWithSafePath(string key)
+    public async Task EachMissingFieldFailsWithSafePath(string key)
     {
         IConfigurationRoot config = ValidConfiguration();
         foreach (string? value in new string?[] { null, "", " " })
@@ -174,7 +174,7 @@ public class ConfigurationTests
             config[key] = value;
             ServiceCollection services = new(); services.AddAgentBridgeConfiguration(config);
             using ServiceProvider provider = services.BuildServiceProvider();
-            OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+            OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
             Assert.Contains(key.Replace(':', '.'), error.ToString());
         }
     }
@@ -189,12 +189,12 @@ public class ConfigurationTests
     [InlineData("Compaction:MaxPasses", "synthetic-secret")]
     [InlineData("Agent:InstructionsSource", "synthetic-secret")]
     [InlineData("Agent:InstructionsSource", "99")]
-    public void MalformedBindingIsSafe(string key, string value)
+    public async Task MalformedBindingIsSafe(string key, string value)
     {
         IConfigurationRoot config = ValidConfiguration(); config[key] = value;
         ServiceCollection services = new(); services.AddAgentBridgeConfiguration(config);
         using ServiceProvider provider = services.BuildServiceProvider();
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains(key.Replace(':', '.'), error.ToString());
         Assert.DoesNotContain(value, error.ToString());
         Assert.Null(error.InnerException);
@@ -202,7 +202,7 @@ public class ConfigurationTests
 
     /// <summary>Явно выбранный provider precedence и PostConfigure проходят тот же стандартный pipeline.</summary>
     [Fact]
-    public void MergedSectionAndExplicitOldDefaultsWork()
+    public async Task MergedSectionAndExplicitOldDefaultsWork()
     {
         IConfigurationRoot valid = ValidConfiguration();
         IConfigurationRoot merged = new ConfigurationBuilder().AddInMemoryCollection(valid.AsEnumerable().Select(pair =>
@@ -211,7 +211,7 @@ public class ConfigurationTests
         ServiceCollection services = new(); services.AddAgentBridgeConfiguration(merged.GetSection("Library"));
         services.PostConfigure<AgentOptions>(options => options.MaxToolSteps = 9);
         using ServiceProvider provider = services.BuildServiceProvider();
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         Assert.Equal(9, provider.GetRequiredService<IOptions<AgentOptions>>().Value.MaxToolSteps);
         Assert.Equal(0, provider.GetRequiredService<IOptions<ContextCompactionOptions>>().Value.InputTokenReserve);
         Assert.Equal(7, provider.GetRequiredService<IOptions<DialogRetentionOptions>>().Value.RetentionPeriod!.Value.TotalDays);
@@ -228,7 +228,7 @@ public class ConfigurationTests
     [InlineData("Compaction.TokenThreshold")]
     [InlineData("Compaction.InputTokenReserve")]
     [InlineData("Compaction.MaxPasses")]
-    public void EachProgrammaticOmissionFails(string missing)
+    public async Task EachProgrammaticOmissionFails(string missing)
     {
         ServiceCollection services = new();
         services.AddAgentBridgeConfiguration(agent =>
@@ -246,7 +246,7 @@ public class ConfigurationTests
             if (missing != "Compaction.MaxPasses") compaction.MaxPasses = 3;
         });
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Contains(missing, Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate()).Message);
+        Assert.Contains(missing, (await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken))).Message);
     }
 
     /// <summary>Instructions условно обязательны; режим Configuration отвергает null/blank без fallback.</summary>
@@ -254,12 +254,12 @@ public class ConfigurationTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    public void ConfigurationInstructionsMustBeExplicit(string? instructions)
+    public async Task ConfigurationInstructionsMustBeExplicit(string? instructions)
     {
         IConfigurationRoot config = ValidConfiguration(); config["Agent:InstructionsSource"] = "Configuration"; config["Agent:Instructions"] = instructions;
         ServiceCollection services = new(); services.AddAgentBridgeConfiguration(config);
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Contains("Agent.Instructions", Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate()).Message);
+        Assert.Contains("Agent.Instructions", (await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken))).Message);
     }
 
     /// <summary>Предшествующий Configure не скрывает missing выбранного configuration key/section; валидные overrides разрешены отдельно.</summary>
@@ -274,7 +274,7 @@ public class ConfigurationTests
     [InlineData("Retention")]
     [InlineData("Agent")]
     [InlineData("Compaction")]
-    public void PriorConfigureCannotHideMissingConfiguration(string key)
+    public async Task PriorConfigureCannotHideMissingConfiguration(string key)
     {
         IConfigurationRoot config = ValidConfiguration(); config["Agent:InstructionsSource"] = "Configuration"; config["Agent:Instructions"] = "configured";
         if (!key.Contains(':'))
@@ -288,19 +288,19 @@ public class ConfigurationTests
         services.Configure<ContextCompactionOptions>(options => { options.TokenThreshold = 32_000; options.InputTokenReserve = 4_096; options.MaxPasses = 3; });
         services.AddAgentBridgeConfiguration(config);
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Contains(key.Replace(':', '.'), Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate()).Message);
+        Assert.Contains(key.Replace(':', '.'), (await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken))).Message);
     }
 
     /// <summary>Отсутствующий и null период включают бессрочное хранение через обычный options pipeline.</summary>
     [Fact]
-    public void OmittedRetentionIsUnlimited()
+    public async Task OmittedRetentionIsUnlimited()
     {
         IConfigurationRoot config = ValidConfiguration();
         config["Retention:RetentionPeriod"] = null;
         ServiceCollection services = new();
         services.AddAgentBridgeConfiguration(config);
         using ServiceProvider provider = services.BuildServiceProvider();
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope scope = provider.CreateScope();
         DialogRetentionPolicy policy = scope.ServiceProvider.GetRequiredService<DialogRetentionPolicy>();
         Assert.Null(policy.CalculateExpiresAtUtc(DateTimeOffset.UnixEpoch));

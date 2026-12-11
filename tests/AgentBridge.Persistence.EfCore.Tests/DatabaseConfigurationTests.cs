@@ -13,7 +13,7 @@ public class DatabaseConfigurationTests
     [Theory]
     [InlineData(DatabaseProvider.PostgreSql)]
     [InlineData(DatabaseProvider.SqlServer)]
-    public void ProviderIsExplicitAndCanBeBoundWithoutDatabase(DatabaseProvider selected)
+    public async Task ProviderIsExplicitAndCanBeBoundWithoutDatabase(DatabaseProvider selected)
     {
         // Arrange
         IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -26,7 +26,7 @@ public class DatabaseConfigurationTests
         using ServiceProvider provider = services.BuildServiceProvider();
 
         // Act
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         DatabaseOptions options = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
 
         // Assert
@@ -37,7 +37,7 @@ public class DatabaseConfigurationTests
 
     /// <summary>Отсутствие раздела не выбирает провайдер по умолчанию и сообщает обе обязательные настройки.</summary>
     [Fact]
-    public void MissingSectionFailsInsteadOfSelectingProvider()
+    public async Task MissingSectionFailsInsteadOfSelectingProvider()
     {
         // Arrange
         ServiceCollection services = new();
@@ -45,7 +45,7 @@ public class DatabaseConfigurationTests
         using ServiceProvider provider = services.BuildServiceProvider();
 
         // Act
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Contains("Database.Provider обязателен", error.Message);
@@ -124,7 +124,7 @@ public class DatabaseConfigurationTests
     [InlineData("ConnectionString", null)]
     [InlineData("ConnectionString", " ")]
     [InlineData("ConnectionString", "Password=\"synthetic-secret")]
-    public void InvalidConfigurationIsSafeInAllOptionsViews(string field, string? value)
+    public async Task InvalidConfigurationIsSafeInAllOptionsViews(string field, string? value)
     {
         // Arrange
         IConfigurationRoot config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -135,13 +135,13 @@ public class DatabaseConfigurationTests
         using ServiceProvider provider = services.BuildServiceProvider(); using IServiceScope scope = provider.CreateScope();
 
         // Act
-        Action[] reads = [() => { _ = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value; },
-            () => { _ = provider.GetRequiredService<IOptionsMonitor<DatabaseOptions>>().CurrentValue; },
-            () => { _ = scope.ServiceProvider.GetRequiredService<IOptionsSnapshot<DatabaseOptions>>().Value; },
-            () => provider.GetRequiredService<IStartupValidator>().Validate()];
-        foreach (Action read in reads)
+        Func<Task>[] reads = [() => Task.FromResult(provider.GetRequiredService<IOptions<DatabaseOptions>>().Value),
+            () => Task.FromResult(provider.GetRequiredService<IOptionsMonitor<DatabaseOptions>>().CurrentValue),
+            () => Task.FromResult(scope.ServiceProvider.GetRequiredService<IOptionsSnapshot<DatabaseOptions>>().Value),
+            () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken)];
+        foreach (Func<Task> read in reads)
         {
-            OptionsValidationException error = Assert.Throws<OptionsValidationException>(read);
+            OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(read);
 
             // Assert
             Assert.Contains("Database." + field, error.ToString()); Assert.DoesNotContain("synthetic-secret", error.ToString()); Assert.Null(error.InnerException);

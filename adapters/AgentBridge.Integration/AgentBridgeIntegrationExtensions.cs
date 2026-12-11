@@ -25,7 +25,7 @@ public static class AgentBridgeIntegrationExtensions
     /// <remarks>Приложение владеет client/handlers/timeout/disposal, logger/sinks, авторизацией, business tools,
     /// обслуживанием БД и расписанием. Повтор с теми же объектами config/factory идемпотентен;
     /// другие аргументы отклоняются. Individual source регистрируется до этого вызова.
-    /// Options проверяются при получении или явном IStartupValidator.Validate до операций.</remarks>
+    /// Options проверяются при получении или явном IAsyncStartupValidator.ValidateAsync до операций.</remarks>
     public static IServiceCollection AddAgentBridge(this IServiceCollection services, IConfiguration configuration,
         Func<IServiceProvider, HttpClient> httpClientFactory)
     {

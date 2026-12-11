@@ -49,7 +49,7 @@ public class Sub2ApiUsageRegistrationTests
 
         // Act
         using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope scope = provider.CreateScope();
         IModelAuxiliaryGateway? gateway = scope.ServiceProvider.GetService<IModelAuxiliaryGateway>();
 

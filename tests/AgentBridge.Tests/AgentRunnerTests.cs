@@ -618,8 +618,8 @@ public class AgentRunnerTests
         Assert.Equal(1, probe.Generations);
         Assert.Equal(0, probe.Actions);
         Assert.Equal(1, probe.Reads);
-        // DI отслеживает Store и alias write port; успешный Dispose вызывается для обоих registrations.
-        Assert.Equal(2, probe.AppendDisposals);
+        // DI освобождает общий экземпляр Store один раз для обеих регистраций.
+        Assert.Equal(1, probe.AppendDisposals);
     }
 
     /// <summary>Operation-only отмена остаётся штатной, а primary+cleanup сохраняются вместе даже при canceled caller.</summary>

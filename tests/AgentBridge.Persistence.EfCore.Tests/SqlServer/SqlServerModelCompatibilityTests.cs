@@ -18,7 +18,7 @@ public class SqlServerModelCompatibilityTests
 {
     /// <summary>Runtime, snapshot и последний designer описывают одну схему с прежними migration IDs.</summary>
     [Fact]
-    public void RuntimeMatchesRestoredMigrations()
+    public async Task RuntimeMatchesRestoredMigrations()
     {
         // Arrange
         using AgentBridgeDbContext design = new SqlServerAgentBridgeDbContextFactory().CreateDbContext([]);
@@ -31,7 +31,7 @@ public class SqlServerModelCompatibilityTests
         });
         services.AddAgentBridgePersistence();
         using ServiceProvider root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope scope = root.CreateScope();
 
         // Act
@@ -61,7 +61,7 @@ public class SqlServerModelCompatibilityTests
 
     /// <summary>Конфигурационный путь maintenance не требует PostgreSQL полей и не открывает соединение.</summary>
     [Fact]
-    public void ServerBackupConfigurationDoesNotRequirePostgreSqlOptions()
+    public async Task ServerBackupConfigurationDoesNotRequirePostgreSqlOptions()
     {
         // Arrange
         IConfigurationRoot configuration = new ConfigurationBuilder()
@@ -82,7 +82,7 @@ public class SqlServerModelCompatibilityTests
         using ServiceProvider root = services.BuildServiceProvider();
 
         // Act
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         DatabaseBackupOptions options = root.GetRequiredService<IOptions<DatabaseBackupOptions>>().Value;
 
         // Assert

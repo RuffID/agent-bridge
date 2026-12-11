@@ -41,7 +41,7 @@ public class IntegrationRegistrationTests
         // Assert
         Assert.Equal(0, factories);
         await using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, factories);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         IServiceProvider scoped = scope.ServiceProvider;
@@ -83,7 +83,7 @@ public class IntegrationRegistrationTests
         using HttpClient client = new(handler);
         services.AddAgentBridge(Config(new() { ["CodexLb:KeySource"] = mode }), _ => client);
         await using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, created);
         await using (AsyncServiceScope scope = provider.CreateAsyncScope())
         {
@@ -100,13 +100,13 @@ public class IntegrationRegistrationTests
 
     /// <summary>Отсутствующий source в Individual даёт безопасную ошибку до фабрики/HTTP; Shared — positive control.</summary>
     [Fact]
-    public void IndividualWithoutAppSourceFailsAtOptionsValidation()
+    public async Task IndividualWithoutAppSourceFailsAtOptionsValidation()
     {
         ServiceCollection services = Services();
         int calls = 0;
         services.AddAgentBridge(Config(new() { ["CodexLb:KeySource"] = "Individual" }), _ => { calls++; throw new InvalidOperationException(); });
         using ServiceProvider provider = Build(services);
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains("IIndividualModelKeySource", error.Message);
         Assert.DoesNotContain("synthetic-shared-key", error.ToString());
         Assert.Equal(0, calls);
@@ -147,12 +147,12 @@ public class IntegrationRegistrationTests
     [InlineData("CodexLb:CompactTimeout")]
     [InlineData("Database:Provider")]
     [InlineData("Database:ConnectionString")]
-    public void RequiredKeysAreValidated(string path)
+    public async Task RequiredKeysAreValidated(string path)
     {
         ServiceCollection services = Services();
         services.AddAgentBridge(Config(new() { [path] = null }), _ => throw new InvalidOperationException("factory-must-not-run"));
         using ServiceProvider provider = Build(services);
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains(path.Split(':').Last(), error.Message);
         Assert.DoesNotContain("synthetic-shared-key", error.ToString());
         Assert.DoesNotContain("Password=", error.ToString());
@@ -174,12 +174,12 @@ public class IntegrationRegistrationTests
     [InlineData("CodexLb:CompactTimeout", "synthetic-secret")]
     [InlineData("Database:Provider", "synthetic-secret")]
     [InlineData("Database:ConnectionString", "Password=\"synthetic-secret")]
-    public void InvalidSettingsRemainSafe(string path, string value)
+    public async Task InvalidSettingsRemainSafe(string path, string value)
     {
         ServiceCollection services = Services();
         services.AddAgentBridge(Config(new() { [path] = value }), _ => throw new InvalidOperationException("factory-must-not-run"));
         using ServiceProvider provider = Build(services);
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains(path.Split(':').Last(), error.Message);
         Assert.DoesNotContain("synthetic-secret", error.ToString());
         Assert.Null(error.InnerException);
@@ -197,7 +197,7 @@ public class IntegrationRegistrationTests
             ["AgentBridge:Agent:InstructionsSource"] = "PerRequest", ["AgentBridge:Agent:Instructions"] = null
         }), _ => throw new InvalidOperationException("factory-must-not-run"));
         await using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         Assert.Equal("individual-key", (await scope.ServiceProvider.GetRequiredService<IModelAccessResolver>().ResolveAsync(DialogOwnerId.From("owner"), ct: TestContext.Current.CancellationToken)).Data!.RevealApiKey());
         Assert.Null(provider.GetRequiredService<IOptions<AgentOptions>>().Value.Instructions);
@@ -205,7 +205,7 @@ public class IntegrationRegistrationTests
 
     /// <summary>Logger обязателен до регистрации; нестандартная app factory сохраняется без file path.</summary>
     [Fact]
-    public void RequiresAppLoggerWithoutCreatingFallback()
+    public async Task RequiresAppLoggerWithoutCreatingFallback()
     {
         ServiceCollection services = new();
         Assert.Throws<InvalidOperationException>(() => services.AddAgentBridge(Config(), _ => throw new InvalidOperationException()));
@@ -216,7 +216,7 @@ public class IntegrationRegistrationTests
         services.AddAgentBridge(Config(), _ => throw new InvalidOperationException());
         using ServiceProvider provider = Build(services);
         Assert.Same(logger, provider.GetRequiredService<ILoggerFactory>());
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>Повтор не удваивает modules/options/providers; новые arguments явно отклоняются.</summary>
@@ -249,7 +249,7 @@ public class IntegrationRegistrationTests
         services.AddAgentBridge(Config(), _ => throw new InvalidOperationException("custom graph must not request HTTP"));
         if (!before) foreach (KeyValuePair<Type, object> pair in custom) services.AddSingleton(pair.Key, pair.Value);
         await using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         foreach (KeyValuePair<Type, object> pair in custom) Assert.Same(pair.Value, scope.ServiceProvider.GetRequiredService(pair.Key));
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<AgentRunner>());
@@ -332,14 +332,14 @@ public class IntegrationRegistrationTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ConfigurationOverridesKeepStandardOptionsPipeline(bool before)
+    public async Task ConfigurationOverridesKeepStandardOptionsPipeline(bool before)
     {
         ServiceCollection services = Services();
         if (before) services.PostConfigure<AgentOptions>(options => options.MaxToolSteps = 11);
         services.AddAgentBridge(Config(), _ => throw new InvalidOperationException());
         if (!before) services.PostConfigure<AgentOptions>(options => options.MaxToolSteps = 11);
         using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         Assert.Equal(11, provider.GetRequiredService<IOptions<AgentOptions>>().Value.MaxToolSteps);
     }
 
@@ -393,7 +393,7 @@ public class IntegrationRegistrationTests
         services.AddAgentBridge(Config(), _ => throw new InvalidOperationException());
         if (!before) services.AddAgentBridgeTool<BusinessTool, BusinessValidator>(BusinessTool.TOOL_DEFINITION);
         await using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         IToolRegistry registry = provider.GetRequiredService<IToolRegistry>();
         Assert.Single(registry.Definitions);
         BusinessState firstState;

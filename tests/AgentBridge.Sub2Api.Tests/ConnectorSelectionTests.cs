@@ -23,7 +23,7 @@ public class ConnectorSelectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LegacyDefaultAndExplicitCodexLb(bool explicitSelection)
+    public async Task LegacyDefaultAndExplicitCodexLb(bool explicitSelection)
     {
         // Arrange
         ServiceCollection services = Services();
@@ -37,7 +37,7 @@ public class ConnectorSelectionTests
         // Act
         services.AddAgentBridge(Config(false), _ => { factoryCalls++; return client; });
         using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(0, factoryCalls);
@@ -72,7 +72,7 @@ public class ConnectorSelectionTests
         // Act
         services.AddAgentBridge(config, _ => { factoryCalls++; return client; });
         using ServiceProvider provider = Build(services);
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope scope = provider.CreateScope();
         IModelGateway gateway = scope.ServiceProvider.GetRequiredService<IModelGateway>();
         ServiceResult<ModelResponse> generation = await gateway.GenerateAsync(call, request, access,
@@ -251,7 +251,7 @@ public class ConnectorSelectionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void IndividualSourceIsValidatedWithoutResolvingIt(bool hasSource)
+    public async Task IndividualSourceIsValidatedWithoutResolvingIt(bool hasSource)
     {
         // Arrange
         ServiceCollection services = Services();
@@ -267,7 +267,7 @@ public class ConnectorSelectionTests
         // Act
         services.AddAgentBridge(config, _ => throw new InvalidOperationException());
         using ServiceProvider provider = Build(services);
-        Exception? error = Record.Exception(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        Exception? error = await Record.ExceptionAsync(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(0, sourceCreations);
@@ -292,7 +292,7 @@ public class ConnectorSelectionTests
     [InlineData("Sub2Api:SharedApiKey", "bad secret")]
     [InlineData("Sub2Api:GenerationTimeout", "invalid-secret")]
     [InlineData("Sub2Api:CompactTimeout", "00:00:00")]
-    public void InvalidSub2ApiOptionsFailSafely(string key, string value)
+    public async Task InvalidSub2ApiOptionsFailSafely(string key, string value)
     {
         // Arrange
         ServiceCollection services = Services();
@@ -301,7 +301,7 @@ public class ConnectorSelectionTests
         using ServiceProvider provider = Build(services);
 
         // Act
-        Exception? error = Record.Exception(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        Exception? error = await Record.ExceptionAsync(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<OptionsValidationException>(error);

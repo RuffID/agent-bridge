@@ -69,7 +69,7 @@ internal class Sub2ApiPersistenceFixture : IAsyncDisposable
                 services.AddScoped<IUnitOfWorkSession, Sub2ApiCommitAcknowledgementSession>();
             }
         });
-        Services.GetRequiredService<IStartupValidator>().Validate();
+        Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
     }
 
     internal ServiceProvider Services { get; }

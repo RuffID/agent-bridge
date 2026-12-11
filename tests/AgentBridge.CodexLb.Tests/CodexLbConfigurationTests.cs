@@ -11,12 +11,12 @@ public class CodexLbConfigurationTests
 {
     /// <summary>Явные значения прежних defaults принимаются без обещания поддержки модели сервером.</summary>
     [Fact]
-    public void ExplicitConfigurationPreservesModelWithoutSharedKey()
+    public async Task ExplicitConfigurationPreservesModelWithoutSharedKey()
     {
         ServiceCollection services = new();
         services.AddCodexLbConfiguration(BuildConfiguration());
         using ServiceProvider provider = services.BuildServiceProvider();
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         CodexLbOptions options = provider.GetRequiredService<IOptions<CodexLbOptions>>().Value;
         Assert.Equal("application-selected-model", options.Model);
         Assert.Equal("medium", options.ReasoningEffort);
@@ -86,12 +86,12 @@ public class CodexLbConfigurationTests
 
     /// <summary>Отсутствие всего раздела не создаёт фиктивных адреса и модели.</summary>
     [Fact]
-    public void MissingSectionReportsBothRequiredValues()
+    public async Task MissingSectionReportsBothRequiredValues()
     {
         ServiceCollection services = new();
         services.AddCodexLbConfiguration(new ConfigurationBuilder().Build());
         using ServiceProvider provider = services.BuildServiceProvider();
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains("CodexLb.BaseAddress обязателен", error.Message);
         Assert.Contains("CodexLb.Model обязателен", error.Message);
     }
@@ -104,14 +104,14 @@ public class CodexLbConfigurationTests
     [InlineData("KeySource")]
     [InlineData("GenerationTimeout")]
     [InlineData("CompactTimeout")]
-    public void RequiredFieldsCannotUseDefaults(string field)
+    public async Task RequiredFieldsCannotUseDefaults(string field)
     {
         foreach (string? value in new string?[] { null, "", " " })
         {
             IConfigurationRoot config = BuildConfiguration(); config[field] = value;
             ServiceCollection services = new(); services.AddCodexLbConfiguration(config);
             using ServiceProvider provider = services.BuildServiceProvider();
-            OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+            OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
             Assert.Contains("CodexLb." + field, error.ToString());
         }
     }
@@ -133,15 +133,15 @@ public class CodexLbConfigurationTests
 
     /// <summary>Shared требует ключ, Individual может не иметь его; пустой callback не получает лимиты.</summary>
     [Fact]
-    public void ConditionalSharedKeyAndEmptyCallbackAreExplicit()
+    public async Task ConditionalSharedKeyAndEmptyCallbackAreExplicit()
     {
         IConfigurationRoot config = BuildConfiguration(); config["KeySource"] = "Shared";
         ServiceCollection services = new(); services.AddCodexLbConfiguration(config);
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Contains("CodexLb.SharedApiKey", Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate()).Message);
+        Assert.Contains("CodexLb.SharedApiKey", (await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken))).Message);
         ServiceCollection empty = new(); empty.AddCodexLbConfiguration(_ => { });
         using ServiceProvider emptyProvider = empty.BuildServiceProvider();
-        Assert.Throws<OptionsValidationException>(() => emptyProvider.GetRequiredService<IStartupValidator>().Validate());
+        await Assert.ThrowsAsync<OptionsValidationException>(() => emptyProvider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>Предшествующий Configure с полными options не скрывает missing ключи выбранного configuration.</summary>
@@ -153,7 +153,7 @@ public class CodexLbConfigurationTests
     [InlineData("GenerationTimeout")]
     [InlineData("CompactTimeout")]
     [InlineData("SharedApiKey")]
-    public void PriorConfigureCannotHideMissingKey(string key)
+    public async Task PriorConfigureCannotHideMissingKey(string key)
     {
         IConfigurationRoot config = BuildConfiguration(); config["KeySource"] = "Shared"; config["SharedApiKey"] = "configured-key"; config[key] = null;
         ServiceCollection services = new();
@@ -164,7 +164,7 @@ public class CodexLbConfigurationTests
             options.GenerationTimeout = TimeSpan.FromSeconds(180); options.CompactTimeout = TimeSpan.FromSeconds(180);
         });
         services.AddCodexLbConfiguration(config); using ServiceProvider provider = services.BuildServiceProvider();
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains("CodexLb." + key, error.Message); Assert.DoesNotContain("synthetic-secret", error.ToString());
     }
 
@@ -177,7 +177,7 @@ public class CodexLbConfigurationTests
     [InlineData("GenerationTimeout")]
     [InlineData("CompactTimeout")]
     [InlineData("SharedApiKey")]
-    public void ProgrammaticFieldsCannotUseDefaults(string missing)
+    public async Task ProgrammaticFieldsCannotUseDefaults(string missing)
     {
         ServiceCollection services = new(); services.AddCodexLbConfiguration(options =>
         {
@@ -190,13 +190,13 @@ public class CodexLbConfigurationTests
             if (missing != "SharedApiKey") options.SharedApiKey = "synthetic-secret";
         });
         using ServiceProvider provider = services.BuildServiceProvider();
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
         Assert.Contains("CodexLb." + missing, error.Message); Assert.DoesNotContain("synthetic-secret", error.ToString());
     }
 
     /// <summary>Memory doubles environment/secret providers сохраняют обычную precedence section и standard PostConfigure.</summary>
     [Fact]
-    public void MergedProviderOverridesAndSectionWorkWithoutSecretIo()
+    public async Task MergedProviderOverridesAndSectionWorkWithoutSecretIo()
     {
         Dictionary<string, string?> baseValues = BuildConfiguration().AsEnumerable().ToDictionary(pair => "Library:CodexLb:" + pair.Key, pair => pair.Value);
         baseValues["Library:CodexLb:GenerationTimeout"] = "old-malformed-secret";
@@ -207,7 +207,8 @@ public class CodexLbConfigurationTests
             { ["Library:CodexLb:SharedApiKey"] = "synthetic-secret", ["Library:CodexLb:Model"] = "selected-model" }).Build();
         ServiceCollection services = new(); services.AddCodexLbConfiguration(config.GetSection("Library:CodexLb"));
         services.PostConfigure<CodexLbOptions>(options => options.ReasoningEffort = "postconfigured-effort");
-        using ServiceProvider provider = services.BuildServiceProvider(); provider.GetRequiredService<IStartupValidator>().Validate();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope scope = provider.CreateScope();
         CodexLbOptions[] views = [provider.GetRequiredService<IOptions<CodexLbOptions>>().Value,
             provider.GetRequiredService<IOptionsMonitor<CodexLbOptions>>().CurrentValue,

@@ -12,6 +12,7 @@ using EFCoreLibrary.EfCore.Repository.Base;
 using EFCoreLibrary.Maintenance.Abstractions;
 using EFCoreLibrary.Maintenance.Models;
 using EFCoreLibrary.Maintenance.SqlServer.Providers;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -209,12 +210,12 @@ public class SqlServerProviderTests
     [InlineData("/var/opt/mssql/backups")]
     [InlineData("C:\\SqlBackups")]
     [InlineData("\\\\server\\backups")]
-    public void MaintenanceUsesLibraryAndServerDestination(string destination)
+    public async Task MaintenanceUsesLibraryAndServerDestination(string destination)
     {
         // Arrange
         ServiceCollection services = Services(destination);
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope scope = provider.CreateScope();
 
         // Act
@@ -229,6 +230,23 @@ public class SqlServerProviderTests
         Assert.Same(context.Database.GetDbConnection(), scope.ServiceProvider.GetRequiredService<IRelationalMigrationOperations<AgentBridgeContextKey>>().Connection);
         Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
         Assert.Null(provider.GetRequiredService<IOptions<DatabaseBackupOptions>>().Value.BackupDirectory);
+    }
+
+    /// <summary>Явный режим подключения сохраняется при настройке SQL Server.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PreservesExplicitMultiSubnetFailover(bool enabled)
+    {
+        ServiceCollection services = Services("/backups");
+        services.PostConfigure<DatabaseOptions>(options => options.ConnectionString += $";Multi Subnet Failover={enabled}");
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        DbConnection connection = scope.ServiceProvider.GetRequiredService<AgentBridgeDbContext>().Database.GetDbConnection();
+
+        Assert.Equal(enabled, new SqlConnectionStringBuilder(connection.ConnectionString).MultiSubnetFailover);
+        Assert.Equal(ConnectionState.Closed, connection.State);
     }
 
     /// <summary>Backup path/retention проверяются локально без раскрытия значений или fallback на host directory.</summary>

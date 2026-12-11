@@ -23,7 +23,7 @@ public class GenericHostTests
         HostingFixture fixture = new();
         try
         {
-            Assert.NotNull(fixture.Host.Services.GetRequiredService<IStartupValidator>());
+            Assert.NotNull(fixture.Host.Services.GetRequiredService<IAsyncStartupValidator>());
             Assert.Empty(fixture.Host.Services.GetServices<IHostedService>());
             await fixture.Host.StartAsync(TestContext.Current.CancellationToken).WaitAsync(HostingFixture.BUDGET, TestContext.Current.CancellationToken);
             Assert.False(fixture.Host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested);
@@ -37,7 +37,7 @@ public class GenericHostTests
         finally { await fixture.CleanupAsync(); }
     }
 
-    /// <summary>Build не валидирует options: именно Host.StartAsync вызывает зарегистрированный IStartupValidator.</summary>
+    /// <summary>Проверяет валидацию настроек при запуске host.</summary>
     [Theory]
     [InlineData("AgentBridge:Agent:MaxToolSteps", "0")]
     [InlineData("AgentBridge:Agent:InstructionsSource", "invalid")]
@@ -62,7 +62,7 @@ public class GenericHostTests
         Exception? expected = null;
         try
         {
-            Assert.NotNull(fixture.Host.Services.GetRequiredService<IStartupValidator>());
+            Assert.NotNull(fixture.Host.Services.GetRequiredService<IAsyncStartupValidator>());
             OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() =>
                 fixture.Host.StartAsync(TestContext.Current.CancellationToken).WaitAsync(HostingFixture.BUDGET, TestContext.Current.CancellationToken));
             expected = error;

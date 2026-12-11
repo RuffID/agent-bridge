@@ -13,7 +13,7 @@
 
 - Consumer/SimpleRegistration.cs и UsageRegistration.cs используют actual AddAgentBridge facade14. App ILoggerFactory и owned HttpClient обязательны; individual source регистрируется до facade, business callbacks scoped. Source linked compile в isolated persistence tests не является external binary kits15/16; old kits24 не содержат Integration DLL. Delivery graph/матрица обновляются в15/16.
 
-- `Compatibility/` — внешний binary test consumer для PostgreSQL net10.0/EF 10.0.14/Npgsql 10.0.3. Копировать исходники вне всех repo и импортировать новый dll-nuget kit после прямых PackageReference. Граф включает EF Design/Tools/InMemory и Serilog; InMemory не используется как БД. Строгий DI, закрытый PostgreSQL connection, tracker, offline BPE и Sub2Api JSON/SSE через HTTP stub проверяют фактические DLL без SQL/сети/host. Linux варианты только compile/metadata; тестовое исполнение разрешено только на текущем Windows RID.
+- `Compatibility/` — внешний binary test consumer для PostgreSQL net10.0/EF 10.0.16/Npgsql 10.0.4. Копировать исходники вне всех repo и импортировать новый dll-nuget kit после прямых PackageReference. Граф включает EF Design/Tools/InMemory и Serilog; InMemory не используется как БД. Строгий DI, закрытый PostgreSQL connection, tracker, offline BPE и Sub2Api JSON/SSE через HTTP stub проверяют фактические DLL без SQL/сети/host. Linux варианты только compile/metadata; тестовое исполнение разрешено только на текущем Windows RID.
 
 - Consumer/StrictConfigurationRegistration.cs — compile-only пример explicit limits/source modes Audit Remediation13, linked isolated persistence tests. Методы не исполняются; source compilation не доказывает external binary kits15/16 или runtime18.
 

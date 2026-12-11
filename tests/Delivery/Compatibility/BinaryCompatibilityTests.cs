@@ -26,7 +26,7 @@ public class BinaryCompatibilityTests
 {
     /// <summary>Строгий DI разрешает PostgreSQL maintenance и общие repository/UoW на одном закрытом контексте.</summary>
     [Fact]
-    public void PostgreSqlMaintenanceAndRepositoriesShareClosedScopedContext()
+    public async Task PostgreSqlMaintenanceAndRepositoriesShareClosedScopedContext()
     {
         // Arrange
         ServiceCollection services = new();
@@ -34,7 +34,7 @@ public class BinaryCompatibilityTests
         services.AddDatabaseConfiguration(options =>
         {
             options.Provider = DatabaseProvider.PostgreSql;
-            options.ConnectionString = "Host=invalid.example;Database=synthetic";
+            options.ConnectionString = "Host=invalid.example;Database=synthetic;Username=synthetic;SSL Mode=Disable";
         });
         services.AddAgentBridgePersistence();
         services.AddAgentBridgeDatabaseMaintenance(options =>
@@ -48,7 +48,7 @@ public class BinaryCompatibilityTests
 
         // Act
         using ServiceProvider root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope first = root.CreateScope();
         using IServiceScope second = root.CreateScope();
         AgentBridgeDbContext context = first.ServiceProvider.GetRequiredService<AgentBridgeDbContext>();
@@ -59,8 +59,8 @@ public class BinaryCompatibilityTests
         // Assert
         Assert.Equal("Npgsql.EntityFrameworkCore.PostgreSQL", context.Database.ProviderName);
         Assert.IsType<NpgsqlConnection>(context.Database.GetDbConnection());
-        Assert.Equal(new Version(10, 0, 0, 0), typeof(NpgsqlConnection).Assembly.GetName().Version);
-        Assert.Equal(new Version(10, 0, 14, 0), typeof(DbContext).Assembly.GetName().Version);
+        Assert.Equal(new Version(10, 0, 4, 0), typeof(NpgsqlConnection).Assembly.GetName().Version);
+        Assert.Equal(new Version(10, 0, 16, 0), typeof(DbContext).Assembly.GetName().Version);
         Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
         Assert.Same(context.Database, adapter.Database);
         Assert.Same(context.Database, uow.Database);

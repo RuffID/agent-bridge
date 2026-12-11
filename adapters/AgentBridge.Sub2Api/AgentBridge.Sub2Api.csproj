@@ -15,4 +15,7 @@
     <ProjectReference Include="../../AgentBridge/agent-bridge.csproj" />
   </ItemGroup>
   <Import Project="../../libs/HttpClientLibrary/HttpClientLibrary.props" />
+  <ItemGroup>
+    <PackageReference Update="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+  </ItemGroup>
 </Project>

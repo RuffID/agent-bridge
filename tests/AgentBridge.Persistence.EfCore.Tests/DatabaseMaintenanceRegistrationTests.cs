@@ -19,12 +19,12 @@ public class DatabaseMaintenanceRegistrationTests
     /// <summary>DI выбирает библиотечный provider и общий gate, сохраняет scoped context и закрытый connection.</summary>
     [Theory]
     [InlineData(DatabaseProvider.PostgreSql, "postgresql", "custom", "selected database; excludes global roles", true)]
-    public void RegistrationAndResolutionDoNotStartMaintenance(DatabaseProvider selected, string name, string format, string scopeName, bool external)
+    public async Task RegistrationAndResolutionDoNotStartMaintenance(DatabaseProvider selected, string name, string format, string scopeName, bool external)
     {
         // Arrange
         ServiceCollection services = Services(selected);
         using ServiceProvider root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         using IServiceScope first = root.CreateScope();
         using IServiceScope second = root.CreateScope();
 
@@ -130,7 +130,7 @@ public class DatabaseMaintenanceRegistrationTests
 
     /// <summary>Binding получает ровно раздел backup и не использует host или I/O.</summary>
     [Fact]
-    public void ConfigurationBindingUsesExplicitSection()
+    public async Task ConfigurationBindingUsesExplicitSection()
     {
         // Arrange
         IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -153,7 +153,7 @@ public class DatabaseMaintenanceRegistrationTests
         // Act
         services.AddAgentBridgeDatabaseMaintenance(configuration.GetSection("Backup"));
         using ServiceProvider root = services.BuildServiceProvider();
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
         // Assert
         DatabaseBackupOptions backup = root.GetRequiredService<IOptions<DatabaseBackupOptions>>().Value;
@@ -171,7 +171,7 @@ public class DatabaseMaintenanceRegistrationTests
     [InlineData(DatabaseProvider.PostgreSql, "PostgreSqlDumpExecutablePath")]
     [InlineData(DatabaseProvider.PostgreSql, "PostgreSqlServerMajorVersion")]
     [InlineData(DatabaseProvider.PostgreSql, "PostgreSqlCleanupTimeout")]
-    public void EachConditionalMaintenanceFieldIsRequired(DatabaseProvider selected, string field)
+    public async Task EachConditionalMaintenanceFieldIsRequired(DatabaseProvider selected, string field)
     {
         foreach (string? value in new string?[] { null, "", " " })
         {
@@ -197,7 +197,7 @@ public class DatabaseMaintenanceRegistrationTests
             // Act
             services.AddAgentBridgeDatabaseMaintenance(config);
             using ServiceProvider provider = services.BuildServiceProvider();
-            OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+            OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
             // Assert
             Assert.Contains("Backup." + field, error.ToString());
@@ -212,7 +212,7 @@ public class DatabaseMaintenanceRegistrationTests
     [InlineData("PostgreSqlServerMajorVersion", "synthetic-secret")]
     [InlineData("PostgreSqlServerMajorVersion", "2147483648")]
     [InlineData("PostgreSqlCleanupTimeout", "synthetic-secret")]
-    public void MaintenanceBindingErrorsAreSafe(string field, string value)
+    public async Task MaintenanceBindingErrorsAreSafe(string field, string value)
     {
         // Arrange
         IConfigurationRoot config = BackupConfiguration();
@@ -228,7 +228,7 @@ public class DatabaseMaintenanceRegistrationTests
         // Act
         services.AddAgentBridgeDatabaseMaintenance(config);
         using ServiceProvider provider = services.BuildServiceProvider();
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Contains("Backup." + field, error.ToString());

@@ -29,13 +29,14 @@ public class NuGetDeliveryTests
             .ToDictionary(item => item.GetProperty("id").GetString()!, item => item.GetProperty("version").GetString()!, StringComparer.Ordinal);
 
         // Assert
-        Assert.Equal("10.0.3", required["Npgsql.EntityFrameworkCore.PostgreSQL"]);
-        Assert.Contains("Npgsql", packages.Keys);
-        foreach (string name in new[] { "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational",
-            "Microsoft.Extensions.DependencyInjection.Abstractions", "Microsoft.Extensions.Logging",
+        Assert.Equal("10.0.4", required["Npgsql.EntityFrameworkCore.PostgreSQL"]);
+        Assert.Equal("10.0.4", packages["Npgsql"]);
+        Assert.Equal("10.0.16", required["Microsoft.EntityFrameworkCore"]);
+        Assert.Equal("10.0.16", required["Microsoft.EntityFrameworkCore.Relational"]);
+        foreach (string name in new[] { "Microsoft.Extensions.DependencyInjection.Abstractions", "Microsoft.Extensions.Logging",
             "Microsoft.Extensions.Logging.Abstractions", "Microsoft.Extensions.Options.ConfigurationExtensions" })
         {
-            Assert.Equal("10.0.14", required[name]);
+            Assert.Equal("11.0.1", required[name]);
         }
 
         Assert.DoesNotContain(packages.Keys, name => name.Contains("SqlClient", StringComparison.OrdinalIgnoreCase)
@@ -46,7 +47,7 @@ public class NuGetDeliveryTests
         AssemblyReference reference = Assert.Single(metadata.AssemblyReferences.Select(metadata.GetAssemblyReference),
             item => metadata.GetString(item.Name) == "Npgsql");
 
-        Assert.Equal(new Version(10, 0, 0, 0), reference.Version);
+        Assert.Equal(new Version(10, 0, 3, 0), reference.Version);
     }
 
     /// <summary>Каждая платформа сохраняет все собственные DLL/XML и прямые пакетные зависимости SDK-графа.</summary>

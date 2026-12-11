@@ -78,7 +78,7 @@ internal class Sub2ApiRunFixture : IAsyncDisposable
             return Client;
         });
         Services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        Services.GetRequiredService<IStartupValidator>().Validate();
+        Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
     }
 
     /// <summary>Запускает registered bounded turn через публичный AgentRunner.</summary>

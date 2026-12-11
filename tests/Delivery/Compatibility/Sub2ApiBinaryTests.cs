@@ -67,7 +67,7 @@ public class Sub2ApiBinaryTests
             return client;
         });
         using ServiceProvider root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, factories);
         Assert.False(configuration.GetSection("CodexLb").Exists());
         using IServiceScope scope = root.CreateScope();

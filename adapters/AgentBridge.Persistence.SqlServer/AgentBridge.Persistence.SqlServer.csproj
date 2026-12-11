@@ -9,7 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AgentBridge.Persistence.EfCore/AgentBridge.Persistence.EfCore.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
   </ItemGroup>
   <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.props" />
   <Import Project="../../libs/EFCoreLibrary/EFCoreLibrary.SqlServer.props" />

@@ -14,7 +14,7 @@ public class DatabaseProviderModuleTests
 {
     /// <summary>Нужен именно выбранный модуль, а не любой установленный provider.</summary>
     [Fact]
-    public void MissingSelectedModuleFailsBeforeDatabase()
+    public async Task MissingSelectedModuleFailsBeforeDatabase()
     {
         // Arrange
         ServiceCollection services = new();
@@ -23,7 +23,7 @@ public class DatabaseProviderModuleTests
         using ServiceProvider root = services.BuildServiceProvider();
 
         // Act
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => root.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Contains("явно подключённый модуль", error.Message);
@@ -32,7 +32,7 @@ public class DatabaseProviderModuleTests
 
     /// <summary>Повтор подключения того же модуля идемпотентен; другой модуль с тем же выбором отклоняется.</summary>
     [Fact]
-    public void RepeatedModuleIsIdempotentAndConflictingModuleIsRejected()
+    public async Task RepeatedModuleIsIdempotentAndConflictingModuleIsRejected()
     {
         // Arrange
         ServiceCollection services = new();
@@ -43,7 +43,7 @@ public class DatabaseProviderModuleTests
         // Act
         using (ServiceProvider root = services.BuildServiceProvider())
         {
-            root.GetRequiredService<IStartupValidator>().Validate();
+            await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Single(root.GetServices<IAgentBridgeDatabaseProvider>());
@@ -54,7 +54,7 @@ public class DatabaseProviderModuleTests
         using ServiceProvider conflicting = services.BuildServiceProvider();
 
         // Act
-        OptionsValidationException error = Assert.Throws<OptionsValidationException>(() => conflicting.GetRequiredService<IStartupValidator>().Validate());
+        OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => conflicting.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Contains("явно подключённый модуль", error.Message);

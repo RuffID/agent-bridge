@@ -18,7 +18,7 @@ C#-библиотека AgentBridge для SDK-style приложений на .
 
 - `agent-bridge.slnx` — решение .NET 10.
 - `libs/` — проверенные DLL/XML EFCoreLibrary и HttpClientLibrary с provenance и NuGet requirements. Внешние библиотеки подключать только бинарными ссылками; их проекты не добавлять в решение или ProjectReference. Правила обновления — `libs/AGENTS.md`.
-- `global.json` выбирает Microsoft.Testing.Platform для `dotnet test` на .NET 10; версию SDK не фиксирует.
+- `global.json` выбирает последний установленный стабильный SDK 10.0 для сборки и Microsoft.Testing.Platform для `dotnet test`.
 - `AgentBridge/agent-bridge.csproj` — ядро и прикладной слой в отдельной папке решения: SDK-style библиотека `net10.0`, сборка `AgentBridge.dll`, пространство имён `AgentBridge`; карта проекта — `AgentBridge/AGENTS.md`.
 - `AgentBridge/Configuration/` — типизированные настройки ядра и групповая регистрация options; локальные границы в `AgentBridge/Configuration/AGENTS.md`.
 - `AgentBridge/Diagnostics/` — безопасные структурированные события через ILogger приложения; локальные границы и контракт отмены в `AgentBridge/Diagnostics/AGENTS.md`.

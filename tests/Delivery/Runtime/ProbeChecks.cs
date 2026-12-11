@@ -30,7 +30,7 @@ public static class ProbeChecks
         IConfiguration configuration = Configuration(databaseProvider);
         services.AddAgentBridge(configuration, factory);
         await using ServiceProvider root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        root.GetRequiredService<IStartupValidator>().Validate();
+        await root.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
         if (factoryCalls != 0)
         {
             throw new InvalidOperationException("Startup invoked HTTP factory.");
@@ -93,7 +93,7 @@ public static class ProbeChecks
         {
             invalid.AddAgentBridge(Configuration(databaseProvider, omitMaxSteps: true), factory);
             await using ServiceProvider invalidRoot = invalid.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-            invalidRoot.GetRequiredService<IStartupValidator>().Validate();
+            await invalidRoot.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
         }
         catch (OptionsValidationException)
         {

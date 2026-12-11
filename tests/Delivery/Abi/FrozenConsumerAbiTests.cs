@@ -4,7 +4,7 @@ using Xunit;
 namespace AgentBridge.Delivery.Abi.Tests;
 
 /// <summary>Сравнивает новую поставку с frozen consumers и semantic API старого комплекта.</summary>
-public class FrozenConsumerAbiTests(ITestOutputHelper output)
+public class FrozenConsumerAbiTests
 {
     /// <summary>Все прежние public/protected signatures, identities, defaults и constraints сохраняются в actual kit.</summary>
     [Theory]
