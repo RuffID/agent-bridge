@@ -26,7 +26,7 @@ internal static class Containers
             using ZipArchive zip = new(stream, ZipArchiveMode.Read, true);
 
             CheckZip(zip);
-            if (OfficeReader.IsOffice(zip))
+            if (OfficeReader.IsOffice(zip, token))
             {
                 FilePart part = FileInspector.Extract(name, bytes, FileInspector.MAX_TEXT, token);
                 return new FileReport(name, part.Format, [part]);

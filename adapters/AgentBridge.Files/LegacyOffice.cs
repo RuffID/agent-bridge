@@ -58,7 +58,7 @@ internal static class LegacyOffice
             page = 1251;
         }
 
-        for (int i = 0; i < count && !output.Full; i++)
+        for (int i = 0; i < count && !output.Truncated; i++)
         {
             token.ThrowIfCancellationRequested();
             int start = Number(pieces, i * 4);

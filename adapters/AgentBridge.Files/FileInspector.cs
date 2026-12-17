@@ -107,9 +107,15 @@ public static class FileInspector
 
             int scans = 0;
             int remaining = 8 * 1024 * 1024;
-            for (int i = 1; i <= pdf.NumberOfPages && !text.Full; i++)
+            for (int i = 1; i <= pdf.NumberOfPages; i++)
             {
                 token.ThrowIfCancellationRequested();
+                if (text.Length == limit)
+                {
+                    incomplete = true;
+                    break;
+                }
+
                 Page current = pdf.GetPage(i);
                 string page = ContentOrderTextExtractor.GetText(current);
                 if (!string.IsNullOrWhiteSpace(page))
@@ -155,7 +161,7 @@ public static class FileInspector
             throw new InvalidDataException();
         }
 
-        return new FilePart(name, format, content, text.Full || incomplete);
+        return new FilePart(name, format, content, text.Truncated || incomplete);
     }
 
     /// <summary>Берёт одиночное встроенное изображение страницы без текста. Векторную графику не растрирует.</summary>
@@ -204,16 +210,17 @@ public static class FileInspector
         }
 
         string value;
-        int length = Math.Min(data.Length, limit * 4);
+        int length = Math.Min(data.Length, (limit + 1) * 4);
         try
         {
-            char[] chars = new char[Math.Min(length, limit) + 1];
+            // За точной границей может оказаться ещё один символ из двух единиц UTF-16.
+            char[] chars = new char[Math.Min(length, limit) + 2];
             encoding.GetDecoder().Convert(data[..length], chars, length == data.Length, out _, out int count, out _);
             value = new string(chars, 0, count);
         }
         catch (DecoderFallbackException)
         {
-            value = Encoding.GetEncoding(1251).GetString(data[..Math.Min(length, limit)]);
+            value = Encoding.GetEncoding(1251).GetString(data[..Math.Min(length, limit + 1)]);
             if (!value.Any(c => c is >= 'А' and <= 'я'))
             {
                 throw new InvalidDataException();

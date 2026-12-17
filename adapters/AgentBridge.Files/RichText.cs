@@ -15,7 +15,7 @@ internal static class RichText
         bool skip = false;
         int fallback = 1;
         int discard = 0;
-        for (int i = 0; i < raw.Length && !text.Full; i++)
+        for (int i = 0; i < raw.Length && !text.Truncated; i++)
         {
             token.ThrowIfCancellationRequested();
             char c = raw[i];
@@ -139,6 +139,12 @@ internal static class RichText
                         break;
                 }
             }
+        }
+
+        // При остановке по лимиту закрывающие скобки могут оставаться в непрочитанном хвосте.
+        if (!text.Truncated && groups.Count > 0)
+        {
+            throw new InvalidDataException();
         }
     }
 }

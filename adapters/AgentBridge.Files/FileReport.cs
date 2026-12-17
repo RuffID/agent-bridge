@@ -76,6 +76,16 @@ public class FileReport
 
             int start = Math.Max(0, position - 180);
             int end = Math.Min(Text.Length, position + phrase.Length + 240);
+            if (char.IsLowSurrogate(Text[start]))
+            {
+                start++;
+            }
+
+            if (char.IsHighSurrogate(Text[end - 1]))
+            {
+                end--;
+            }
+
             hits.Append(position).Append(": ").AppendLine(Text[start..end]);
             offset = position + phrase.Length;
         }

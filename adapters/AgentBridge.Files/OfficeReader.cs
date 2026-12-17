@@ -9,10 +9,45 @@ namespace AgentBridge.Files;
 internal static class OfficeReader
 {
     /// <summary>Отличает офисный пакет от произвольного ZIP по известным частям.</summary>
-    internal static bool IsOffice(ZipArchive zip)
+    internal static bool IsOffice(ZipArchive zip, CancellationToken token)
     {
-        return zip.GetEntry("word/document.xml") is not null || zip.GetEntry("xl/workbook.xml") is not null
-            || zip.GetEntry("ppt/presentation.xml") is not null || zip.GetEntry("content.xml") is not null;
+        if (zip.GetEntry("word/document.xml") is not null || zip.GetEntry("xl/workbook.xml") is not null
+            || zip.GetEntry("ppt/presentation.xml") is not null)
+        {
+            return true;
+        }
+
+        if (zip.GetEntry("content.xml") is not { } content)
+        {
+            return false;
+        }
+
+        // Явно заявленный OpenDocument проверяем при извлечении, включая повреждённый XML.
+        if (zip.GetEntry("mimetype") is { Length: <= 128 } mime)
+        {
+            using Stream marker = mime.Open();
+
+            byte[] type = Containers.ReadBytes(marker, mime.Length, token);
+            if (type.AsSpan().StartsWith("application/vnd.oasis.opendocument."u8))
+            {
+                return true;
+            }
+        }
+
+        using Stream source = content.Open();
+        using MemoryStream input = new(Containers.ReadBytes(source, content.Length, token), false);
+
+        try
+        {
+            using XmlReader reader = CreateReader(input);
+
+            return HasOpenDocumentRoot(reader);
+        }
+        catch (XmlException)
+        {
+            // До распознавания корня запись обычного ZIP может содержать произвольные байты.
+            return false;
+        }
     }
 
     /// <summary>Открывает только поддерживаемые части офисных файлов.</summary>
@@ -33,7 +68,7 @@ internal static class OfficeReader
                 && e.Name.EndsWith(".xml", StringComparison.Ordinal));
             foreach (ZipArchiveEntry slide in slides.OrderBy(e => e.Name.Length).ThenBy(e => e.Name, StringComparer.Ordinal))
             {
-                if (output.Full)
+                if (output.Truncated)
                 {
                     break;
                 }
@@ -50,7 +85,7 @@ internal static class OfficeReader
             ReadTable(data, output, token);
             foreach (ZipArchiveEntry sheet in zip.Entries.Where(e => e.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal)))
             {
-                if (output.Full)
+                if (output.Truncated)
                 {
                     break;
                 }
@@ -80,7 +115,7 @@ internal static class OfficeReader
         do
         {
             output.Add($"\n[Лист {excel.Name}]\n");
-            while (!output.Full && excel.Read())
+            while (!output.Truncated && excel.Read())
             {
                 token.ThrowIfCancellationRequested();
                 if (++rows > 100000 || excel.FieldCount > 4096)
@@ -89,7 +124,7 @@ internal static class OfficeReader
                 }
 
                 output.Add($"{excel.Depth + 1}: ");
-                for (int i = 0; i < excel.FieldCount && !output.Full; i++)
+                for (int i = 0; i < excel.FieldCount && !output.Truncated; i++)
                 {
                     if (i > 0)
                     {
@@ -102,25 +137,42 @@ internal static class OfficeReader
                 output.Add("\n");
             }
         }
-        while (!output.Full && excel.NextResult());
+        while (!output.Truncated && excel.NextResult());
     }
 
-    /// <summary>Считывает только видимый текст и подписи. DTD и разрешение внешних ресурсов отключены.</summary>
-    private static void ReadXml(ZipArchiveEntry entry, TextBuffer output, CancellationToken token,
-        bool formulas = false, bool openDocument = false)
+    /// <summary>Ограничивает чтение XML и запрещает DTD и внешние ресурсы при проверке и извлечении.</summary>
+    private static XmlReader CreateReader(Stream input)
     {
-        using Stream source = entry.Open();
-        using MemoryStream input = new(Containers.ReadBytes(source, entry.Length, token), false);
-        using XmlReader reader = XmlReader.Create(input, new XmlReaderSettings
+        return XmlReader.Create(input, new XmlReaderSettings
         {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
             MaxCharactersInDocument = FileInspector.MAX_BYTES
         });
+    }
+
+    /// <summary>Отличает основной XML OpenDocument от одноимённой записи обычного архива.</summary>
+    private static bool HasOpenDocumentRoot(XmlReader reader)
+    {
+        return reader.IsStartElement("document-content", "urn:oasis:names:tc:opendocument:xmlns:office:1.0");
+    }
+
+    /// <summary>Считывает только видимый текст и подписи, в том числе из вложенных офисных пакетов.</summary>
+    private static void ReadXml(ZipArchiveEntry entry, TextBuffer output, CancellationToken token,
+        bool formulas = false, bool openDocument = false)
+    {
+        using Stream source = entry.Open();
+        using MemoryStream input = new(Containers.ReadBytes(source, entry.Length, token), false);
+        using XmlReader reader = CreateReader(input);
+
+        if (openDocument && !HasOpenDocumentRoot(reader))
+        {
+            throw new InvalidDataException();
+        }
 
         string? cell = null;
         bool capture = false;
-        while (!output.Full && reader.Read())
+        while (!output.Truncated && reader.Read())
         {
             token.ThrowIfCancellationRequested();
             if (reader.Depth > 128)
