@@ -21,6 +21,8 @@ AgentBridge — библиотека ИИ-агентов для .NET10, подк
 
 [Bounded history B03](<Technical documentation/31-bounded-history.md>) описывает opt-in PostgreSQL/SQL Server reader/runner policy.
 
+[Локальное чтение файлов](<Technical documentation/32-file-inspection.md>) описывает самостоятельный модуль AgentBridge.Files.
+
 [Usage, документы, изображения и явная серверная проверка opaque бюджета](<Technical documentation/27-auxiliary-model-operations.md>) описывают optional расширение для Telegram consumer.
 
 Короткое подключение — [Integration facade](<Technical documentation/26-integration-registration.md>). Состав DLL и ограничения проверок описаны в [документации поставки](<Technical documentation/29-dll-and-nuget-delivery.md>).
